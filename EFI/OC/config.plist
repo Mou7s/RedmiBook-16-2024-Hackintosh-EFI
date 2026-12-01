@@ -1205,6 +1205,8 @@
 				<string>OpenCanopy GUI</string>
 				<key>Enabled</key>
 				<true/>
+				<key>HideVerbose</key>
+				<false/>
 				<key>LoadEarly</key>
 				<false/>
 				<key>Path</key>
