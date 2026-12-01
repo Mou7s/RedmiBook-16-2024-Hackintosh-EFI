@@ -36,6 +36,8 @@ OpenCore `1.0.8` EFI for **Xiaomi Redmi Book 16 2024** (`TM2305`, Intel 13th-gen
 | **电池电量 / 背光 / 快捷键** | ✅ 正常 | `VirtualSMC` + `SMCBatteryManager` + `ECEnabler` + `SSDT-PNLF` + `BrightnessKeys` |
 | **USB 定制** | ✅ 正常 | `USBToolBox` + `UTBMap`（含内建蓝牙 `HS07` = `255`） |
 | **NVMe 功耗优化** | ✅ 正常 | `NVMeFix 1.1.3` |
+| **图形化引导菜单** | ✅ 正常 | `OpenCanopy 1.0.8` + `Acidanthera\GoldenGate` 2x HiDPI 主题（按空格展开辅助项） |
+| **睡眠唤醒 / 热重启** | ⚠️ 受限 | `WhateverXe 0.8.6` 存在显示管线唤醒/热复位黑屏限制，见下方避坑指南 |
 
 ---
 
@@ -45,16 +47,16 @@ OpenCore `1.0.8` EFI for **Xiaomi Redmi Book 16 2024** (`TM2305`, Intel 13th-gen
    * 本机 BIOS 物理 DVMT 锁死在 **60 MB**，必须保留 `-igfxdvmt` 与 `framebuffer-stolenmem=0000C003`。
    * **请锁定分辨率缩放为 `1280 × 800`（默认整数 2x HiDPI，`2560 × 1600`）或原生 `2560 × 1600`，且保持 `60 Hz`**。
    * **切勿选择 `1680 × 1050`（`3360 × 2100` 非整数超采样）或 `120 Hz`**，否则会触发 Display13 DBUF 水位溢出导致黑屏。
-2. **双系统切换（Windows → macOS）**
-   * 从 Windows 切换到 macOS 时建议**完全关机（断电 10 秒）再冷启动**，以复位 eDP 面板（120Hz/PSR 状态）和 Intel AX211 蓝牙芯片内存固件。
+2. **关机、重启与双系统切换**
+   * 受当前 `WhateverXe 0.8.6` 与本机 eDP 面板热复位限制，**请使用「关机 → 再开机」（冷启动 S5 断电）代替热重启**（无论是 macOS 内部重启还是从 Windows 切回 macOS，建议断电 5~10 秒再开机以复位 eDP 面板和 Intel AX211 蓝牙固件）。
 3. **触摸板实体按压左键设置**
    * `VoodooInput 1.1.7` 模拟 Magic Trackpad 2 实体按压时固定上报 `Pressure = 120`。在 macOS 26 下，请前往 **系统设置 → 触控板 → 光标与点按**，将 **「点按」力度调为「轻」**（`Light`），即可 100% 稳定触发实体按压左键；同时也建议开启「轻点来点按」。
 4. **填补 SMBIOS 三码**
    * 使用 [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) 生成 `MacBookPro16,2` 的三码，填入 `EFI/OC/config.plist` → `PlatformInfo` → `Generic` 下的 `MLB`、`ROM`、`SystemSerialNumber`、`SystemUUID`。
 5. **休眠与省电建议**
-   * 建议在 macOS 终端执行：
+   * `WhateverXe 0.8.6` 目前在系统睡眠唤醒（`AppleIntelFramebuffer SetState 0 -> 1`）时可能触发黑屏/中断风暴重启，建议禁用系统睡眠并用锁屏/屏保代替，同时在电池模式下开启低电量模式：
      ```bash
-     sudo pmset -a hibernatemode 0 standby 0 powernap 0 proximitywake 0 tcpkeepalive 0 womp 0
+     sudo pmset -a disablesleep 1 hibernatemode 0 standby 0 powernap 0 proximitywake 0 tcpkeepalive 0 womp 0
      sudo pmset -b lowpowermode 1
      ```
 
