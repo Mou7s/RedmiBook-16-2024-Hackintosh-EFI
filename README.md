@@ -56,8 +56,9 @@ OpenCore `1.0.8` EFI for **Xiaomi Redmi Book 16 2024** (`TM2305`, Intel 13th-gen
 
 1. **Wi-Fi 客户端（HeliPort）**
    * 本 EFI 使用 `itlwm 2.3.0` 驱动 Intel AX211 无线网卡。进入 macOS 后请下载安装 [HeliPort](https://github.com/OpenIntelWireless/HeliPort/releases) 以扫描和连接 Wi-Fi，并建议在菜单中勾选开机自启。
+   * 受限于 Intel 无线网卡与 `itlwm` 方案，不支持苹果原生隔空投送（AirDrop）、接力（Handoff）等连续互通功能。
 2. **SIP 状态（`csr-active-config`）**
-   * 当前 `NVRAM` 中 `csr-active-config` 设为 `03080000`（`0x803`），即部分关闭 SIP（允许加载未签名驱动与系统卷补丁），为 `WhateverXe` / `SimpleHDA` 正常工作所需。
+   * 当前 `NVRAM` 中 `csr-active-config` 设为 `03080000`（`0x803`），即部分关闭 SIP（允许加载未签名驱动与系统卷补丁），为 `WhateverXe` 与 `SimpleHDA`（用于恢复 macOS 26 移除的原生 `AppleHDA`）正常工作所需。
 3. **`AMFIAnchor` 与 `AMFIAnchorInjector`（macOS 26 Tahoe 专用）**
    * 两者用于注入 `b00t0x` 代码签名信任锚点，使 `WhateverXe` 的用户态 Metal/GPU 组件在 macOS 26 下通过 AMFI 校验。
    * `config.plist` 中已为两者设置 `MaxKernel = 25.99.99`（仅在 macOS 26 / Darwin 25 生效），**未来跨大版本升级（如 macOS 27 / Darwin 26+）前请留意更新**，否则它们会自动停止加载并导致核显加速失效。
@@ -81,7 +82,7 @@ OpenCore `1.0.8` EFI for **Xiaomi Redmi Book 16 2024** (`TM2305`, Intel 13th-gen
 6. **休眠态 `DMAR.aml`（切勿单独启用）**
    * `EFI/OC/ACPI/DMAR.aml` 与 `ACPI → Delete → Drop DMAR Table` 默认均处于禁用状态，且 `Kernel → Quirks → DisableIoMapper = true`。**切勿单独勾选 `DMAR.aml`**；如需尝试开启 VT-d，必须同步启用 `Drop DMAR Table`、启用 `DMAR.aml` 并关闭 `DisableIoMapper`，且需注意 `DMAR.aml` 中的 `DRHD#0`（`00:02.0` 核显）可能与 `WhateverXe` 存在兼容性风险。
 7. **休眠、熄屏与省电建议**
-   * `WhateverXe 0.8.7` 目前在系统睡眠/熄屏唤醒时可能触发灰屏无画面或黑屏重启，建议同时禁用系统睡眠与自动熄屏，用锁屏/屏保代替，并在电池模式下开启低电量模式：
+   * `WhateverXe 0.8.7` 目前在系统睡眠/熄屏唤醒时可能触发灰屏无画面或黑屏重启，且 13 代轻薄本普遍仅提供 S0ix（Modern Standby）而非传统 S3 深度睡眠。建议同时禁用系统睡眠与自动熄屏，用锁屏/屏保代替，并在电池模式下开启低电量模式：
      ```bash
      sudo pmset -a disablesleep 1 displaysleep 0 hibernatemode 0 standby 0 powernap 0 proximitywake 0 tcpkeepalive 0 womp 0
      sudo pmset -b lowpowermode 1
