@@ -38,7 +38,7 @@ OpenCore `1.0.8` EFI for **Xiaomi Redmi Book 16 2024** (`TM2305`, Intel 13th-gen
 
 | 功能 / Feature | 状态 / Status | 说明 / Notes |
 | :--- | :---: | :--- |
-| **Intel Iris Xe 核显加速** | ✅ 正常 | `WhateverXe 0.8.7`（配套 `WhateverXe Graphics 0.4.6`）+ `AMFIAnchor 0.1.2` / `AMFIAnchorInjector`（`1536 MB`, Metal 2, 99.7% RC6, `-allow3d -disablegfxfirmware -igfxdvmt`） |
+| **Intel Iris Xe 核显加速** | ✅ 正常 | 自定义构建 `WhateverXe 0.8.7`（[Mou7s/WhateverXe](https://github.com/Mou7s/WhateverXe)：[`feat/wex-noccs`](https://github.com/Mou7s/WhateverXe/tree/feat/wex-noccs) + [`fix/display13-wake-gate`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-wake-gate) + [`fix/display13-edp-warm-reboot`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-edp-warm-reboot)，配套 `WhateverXe Graphics 0.4.6`）+ `AMFIAnchor 0.1.2` / `AMFIAnchorInjector`（`1536 MB`, Metal 2, 99.7% RC6, `-allow3d -disablegfxfirmware -igfxdvmt -wex-noccs`，修复 Electron/Skia Graphite Metal Compute RCS+CCS 卡死，关联上游 [WhateverXe#200](https://github.com/b00t0x/WhateverXe/issues/200) / [#252](https://github.com/b00t0x/WhateverXe/issues/252)） |
 | **CPU 电源管理 & 大小核调度** | ✅ 正常 | 原生 XCPM (`SSDT-PLUG-ALT`) + `CpuTopologyRebuild 2.0.2` + `CpuTscSync`，待机封装 ~3.6 W，插电满血 4.7 GHz |
 | **触摸板（原生 GPIO 中断）** | ✅ 正常 | 自定义修复版 `VoodooI2C` + `VoodooGPIO`（已提上游 [VoodooGPIO#23](https://github.com/VoodooI2C/VoodooGPIO/pull/23)）+ `VoodooI2CHID 476c90a`，静止 0 中断 |
 | **Intel AX211 蓝牙** | ✅ 正常 | `IntelBluetoothFirmware 2.5.3` + `IntelBTPatcher 2.5.3` + `BlueToolFixup 2.7.2` (`Transport: USB`) |
@@ -48,7 +48,9 @@ OpenCore `1.0.8` EFI for **Xiaomi Redmi Book 16 2024** (`TM2305`, Intel 13th-gen
 | **USB 定制** | ✅ 正常 | `USBToolBox` + `UTBMap`（含内建蓝牙 `HS07` = `255`） |
 | **NVMe 功耗优化** | ✅ 正常 | `NVMeFix 1.1.3` |
 | **图形化引导菜单** | ✅ 正常 | `OpenCanopy 1.0.8` + `Acidanthera\GoldenGate` 2x HiDPI 主题（按空格展开辅助项） |
-| **睡眠唤醒 / 热重启** | ⚠️ 受限 | `WhateverXe 0.8.7` 存在显示管线/熄屏唤醒灰屏与热复位黑屏限制，见下方避坑指南 |
+| **macOS 热重启** | ✅ 正常 | `FACP 0xB2 → 0xCF9/0x0E` FULL_RST + `SetupVirtualMap=true` + `display13BootPanelPowerCycle`（macOS 内部重启可直接正常进桌面） |
+| **息屏唤醒** | ✅ 正常 | `fix/display13-wake-gate` + `-wex-noccs`（已实测 39s 息屏唤醒正常恢复，无需禁用自动息屏） |
+| **系统休眠** | ⚠️ 受限 | 13 代轻薄本仅支持 S0ix（Modern Standby），无传统 S3 深度睡眠，见下方避坑指南 |
 
 ---
 
@@ -72,7 +74,8 @@ OpenCore `1.0.8` EFI for **Xiaomi Redmi Book 16 2024** (`TM2305`, Intel 13th-gen
    * **请锁定分辨率缩放为 `1280 × 800`（默认整数 2x HiDPI，`2560 × 1600`）或原生 `2560 × 1600`，且保持 `60 Hz`**。
    * **切勿选择 `1680 × 1050`（`3360 × 2100` 非整数超采样）或 `120 Hz`**，否则会触发 Display13 DBUF 水位溢出导致黑屏。
 2. **关机、重启与双系统切换**
-   * 受当前 `WhateverXe 0.8.7` 与本机 eDP 面板热复位限制，**请使用「关机 → 再开机」（冷启动 S5 断电）代替热重启**（无论是 macOS 内部重启还是从 Windows 切回 macOS，建议断电 5~10 秒再开机以复位 eDP 面板和 Intel AX211 蓝牙固件）。
+   * **macOS 内部热重启已正常工作**：`config.plist` 已通过 `FACP 0xB2 → 0xCF9/0x0E` 强制冷复位补丁、`Booter → Quirks → SetupVirtualMap = true` 及自定义 `WhateverXe`（`display13BootPanelPowerCycle`）解决热重启黑屏问题，可直接在 macOS 中点击「重新启动」。
+   * **Windows → macOS 跨系统切换仍建议冷启动（S5 断电）**：从 Windows 切回 macOS 时，仍建议关机断电 5~10 秒再开机，以彻底复位 Intel AX211 蓝牙固件状态。
 3. **触摸板实体按压左键设置**
    * `VoodooInput 1.1.7` 模拟 Magic Trackpad 2 实体按压时固定上报 `Pressure = 120`。在 macOS 26 下，请前往 **系统设置 → 触控板 → 光标与点按**，将 **「点按」力度调为「轻」**（`Light`），即可 100% 稳定触发实体按压左键；同时也建议开启「轻点来点按」。
 4. **填补 SMBIOS 三码**
@@ -81,10 +84,10 @@ OpenCore `1.0.8` EFI for **Xiaomi Redmi Book 16 2024** (`TM2305`, Intel 13th-gen
    * 当前 `Misc → Boot → LauncherOption` 设为 `Full`，适合安装在内置硬盘 EFI 分区做双系统时防止 Windows 抢占引导项；**若仅用 U 盘临时测试且不想向主板 NVRAM 写入 `OpenCore` 启动项，建议先改为 `Disabled`**。
 6. **休眠态 `DMAR.aml`（切勿单独启用）**
    * `EFI/OC/ACPI/DMAR.aml` 与 `ACPI → Delete → Drop DMAR Table` 默认均处于禁用状态，且 `Kernel → Quirks → DisableIoMapper = true`。**切勿单独勾选 `DMAR.aml`**；如需尝试开启 VT-d，必须同步启用 `Drop DMAR Table`、启用 `DMAR.aml` 并关闭 `DisableIoMapper`，且需注意 `DMAR.aml` 中的 `DRHD#0`（`00:02.0` 核显）可能与 `WhateverXe` 存在兼容性风险。
-7. **休眠、熄屏与省电建议**
-   * `WhateverXe 0.8.7` 目前在系统睡眠/熄屏唤醒时可能触发灰屏无画面或黑屏重启，且 13 代轻薄本普遍仅提供 S0ix（Modern Standby）而非传统 S3 深度睡眠。建议同时禁用系统睡眠与自动熄屏，用锁屏/屏保代替，并在电池模式下开启低电量模式：
+7. **系统休眠与省电建议**
+   * 自动息屏唤醒现已正常（无需再设置 `displaysleep 0`），但 13 代轻薄本普遍仅提供 S0ix（Modern Standby）而非传统 S3 深度睡眠。建议禁用系统休眠（保留自动息屏与锁屏），并在电池模式下开启低电量模式：
      ```bash
-     sudo pmset -a disablesleep 1 displaysleep 0 hibernatemode 0 standby 0 powernap 0 proximitywake 0 tcpkeepalive 0 womp 0
+     sudo pmset -a disablesleep 1 hibernatemode 0 standby 0 powernap 0 proximitywake 0 tcpkeepalive 0 womp 0
      sudo pmset -b lowpowermode 1
      ```
 8. **切勿随意修改 `SSDT-PNLF.aml` 的作用域**
@@ -95,7 +98,7 @@ OpenCore `1.0.8` EFI for **Xiaomi Redmi Book 16 2024** (`TM2305`, Intel 13th-gen
 ## Credits & Upstream Contributions
 
 * [OpenCorePkg](https://github.com/acidanthera/OpenCorePkg), [Lilu](https://github.com/acidanthera/Lilu), [VirtualSMC](https://github.com/acidanthera/VirtualSMC), [AppleALC](https://github.com/acidanthera/AppleALC), [BrcmPatchRAM](https://github.com/acidanthera/BrcmPatchRAM), [NVMeFix](https://github.com/acidanthera/NVMeFix)
-* [WhateverXe](https://github.com/b00t0x/WhateverXe), `AMFIAnchor` & `CpuTopologyRebuild` (`b00t0x`)
+* [WhateverXe](https://github.com/b00t0x/WhateverXe), `AMFIAnchor` & `CpuTopologyRebuild` (`b00t0x`) — custom build from [Mou7s/WhateverXe](https://github.com/Mou7s/WhateverXe) ([`feat/wex-noccs`](https://github.com/Mou7s/WhateverXe/tree/feat/wex-noccs), [`fix/display13-wake-gate`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-wake-gate), [`fix/display13-edp-warm-reboot`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-edp-warm-reboot)), addressing upstream [WhateverXe#200](https://github.com/b00t0x/WhateverXe/issues/200) & [#252](https://github.com/b00t0x/WhateverXe/issues/252)
 * `SimpleHDA` (`laobamac`) — macOS 26 (Tahoe) HDA audio restoration alongside `AppleALC`
 * [VoodooI2C](https://github.com/VoodooI2C/VoodooI2C) & [VoodooGPIO](https://github.com/VoodooI2C/VoodooGPIO) — includes level-triggered interrupt storm fixes ([VoodooI2C#595](https://github.com/VoodooI2C/VoodooI2C/pull/595) & [VoodooGPIO#23](https://github.com/VoodooI2C/VoodooGPIO/pull/23)) + `VoodooI2CHID 476c90a` (#81 + #82)
 * [lshbluesky/IntelBluetoothFirmware](https://github.com/lshbluesky/IntelBluetoothFirmware) (v2.5.3 Tahoe support) & [OpenIntelWireless/itlwm](https://github.com/OpenIntelWireless/itlwm) / [HeliPort](https://github.com/OpenIntelWireless/HeliPort)
