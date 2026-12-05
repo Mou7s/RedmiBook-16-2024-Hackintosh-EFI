@@ -44,7 +44,7 @@ OpenCore `1.0.8` EFI for **Xiaomi Redmi Book 16 2024** (`TM2305`, Intel 13th-gen
 | **Intel AX211 蓝牙** | ✅ 正常 | `IntelBluetoothFirmware 2.5.3` + `IntelBTPatcher 2.5.3` + `BlueToolFixup 2.7.2` (`Transport: USB`) |
 | **Intel AX211 Wi-Fi** | ✅ 正常 | `itlwm 2.3.0` + [HeliPort](https://github.com/OpenIntelWireless/HeliPort/releases) |
 | **声卡 / 扬声器 / 麦克风** | ✅ 正常 | `AppleALC 1.9.8` (`layout-id=13`) + `SimpleHDA 1.0.2` |
-| **电池电量 / 背光 / 快捷键** | ✅ 正常 | `VirtualSMC` + `SMCBatteryManager` + `ECEnabler` + `SSDT-PNLF` + `BrightnessKeys` |
+| **电池电量 / 背光 / 快捷键** | ✅ 正常 | `VirtualSMC` + `SMCBatteryManager` + `ECEnabler` + `BrightnessKeys` + 原生 `AppleBacklightDisplay`（`SSDT-PNLF` 位于 `Scope (\_SB)`、`_UID=19`，配合 `WhateverXeBacklightProfile` 注入 `F19T0c5d` 16-bit PWM 曲线） |
 | **USB 定制** | ✅ 正常 | `USBToolBox` + `UTBMap`（含内建蓝牙 `HS07` = `255`） |
 | **NVMe 功耗优化** | ✅ 正常 | `NVMeFix 1.1.3` |
 | **图形化引导菜单** | ✅ 正常 | `OpenCanopy 1.0.8` + `Acidanthera\GoldenGate` 2x HiDPI 主题（按空格展开辅助项） |
@@ -90,8 +90,6 @@ OpenCore `1.0.8` EFI for **Xiaomi Redmi Book 16 2024** (`TM2305`, Intel 13th-gen
      sudo pmset -a disablesleep 1 hibernatemode 0 standby 0 powernap 0 proximitywake 0 tcpkeepalive 0 womp 0
      sudo pmset -b lowpowermode 1
      ```
-8. **切勿随意修改 `SSDT-PNLF.aml` 的作用域**
-   * 实测在 `WhateverXe 0.8.7` 下将 `SSDT-PNLF.aml` 中的 `Device (PNLF)` 移入 `Scope (\_SB)` 以强行激活 `AppleBacklightDisplay` 会导致登录进度条卡死；请保持仓库当前 `SSDT-PNLF.aml` 原样不变。
 
 ---
 
