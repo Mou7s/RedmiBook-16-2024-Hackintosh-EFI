@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>DisplayProductID</key>
+	<integer>3165</integer>
+	<key>DisplayProductName</key>
+	<string>RedmiBook 16 2024 (HiDPI)</string>
+	<key>DisplayVendorID</key>
+	<integer>2533</integer>
+	<key>IOGFlags</key>
+	<integer>4</integer>
+	<key>scale-resolutions</key>
+	<array>
+		<data>
+		AAANIAAACDQA
+		</data>
+		<data>
+		AAAMgAAAB9AA
+		</data>
+		<data>
+		AAALQAAABwgA
+		</data>
+		<data>
+		AAAKAAAABkAA
+		</data>
+		<data>
+		AAAIAAAABQAA
+		</data>
+		<data>
+		AAAGkAAABBoAAAAB
+		</data>
+		<data>
+		AAAGQAAAA+gAAAAB
+		</data>
+		<data>
+		AAAFoAAAA4QAAAAB
+		</data>
+		<data>
+		AAAFAAAAAyAAAAAB
+		</data>
+		<data>
+		AAAEAAAAAoAAAAAB
+		</data>
+		<data>
+		AAANIAAACDQAAAAJAKAAAA==
+		</data>
+		<data>
+		AAAMgAAAB9AAAAAJAKAAAA==
+		</data>
+		<data>
+		AAALQAAABwgAAAAJAKAAAA==
+		</data>
+		<data>
+		AAAKAAAABkAAAAAJAKAAAA==
+		</data>
+		<data>
+		AAAIAAAABQAAAAAJAKAAAA==
+		</data>
+	</array>
+</dict>
+</plist>
