@@ -1,0 +1,124 @@
+# Xiaomi Redmi Book 16 2024 (`TM2305`) Hackintosh OpenCore EFI
+
+[简体中文](README.md) | **English**
+
+OpenCore `1.0.8` EFI for the **Xiaomi Redmi Book 16 2024** (`TM2305`, Intel 13th-gen Core i5-13500H, Intel Iris Xe Graphics) running **macOS 26.7.3 (Tahoe, Build `25G342`)**.
+
+> **Important**: All SMBIOS identifiers (`MLB`, `ROM`, `SystemSerialNumber`, `SystemUUID`) in `EFI/OC/config.plist` have been sanitized with placeholders. Before booting, generate your own `MacBookPro16,2` SMBIOS values with [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) and fill them in!
+
+---
+
+## Hardware Specifications
+
+| Component | Model / Details |
+| :--- | :--- |
+| **Laptop** | Xiaomi Redmi Book 16 2024 (`TM2305`) |
+| **CPU** | Intel Core i5-13500H (13th Gen Raptor Lake-H, 4P + 8E, 12C / 16T) |
+| **iGPU** | Intel Iris Xe Graphics (`8086:A7A0`, 80 EU, BIOS DVMT locked at 60 MB) |
+| **Display** | 16" `2560 × 1600` eDP (Native **120 Hz + 10 bpc + 5-tier 2x Retina HiDPI** verified) |
+| **RAM** | 16 GB LPDDR5 |
+| **Wi-Fi & Bluetooth** | Intel AX211 (`8086:51F1` Wi-Fi + `8087:0033` Bluetooth on USB `HS07`) |
+| **Touchpad** | Goodix `GXT7863` (`0x27C6:0x01E0`, I2C-HID on `I2C0 8086:51E8`, `GPI0 INTC1055`) |
+| **Audio** | Realtek ALC (`layout-id=13` via `DeviceProperties` + `AppleALC` + `SimpleHDA`) |
+| **SMBIOS** | `MacBookPro16,2` (`Mac-5F9802EFE386AA28`, `CustomSMBIOSGuid=true` / `UpdateSMBIOSMode=Custom` for Windows dual-boot isolation) |
+| **OpenCore / macOS** | OpenCore `1.0.8` · macOS `26.7.3` (Darwin `25.6.0`) |
+
+---
+
+## BIOS Settings
+
+| Setting | Recommended Value | Notes |
+| :--- | :--- | :--- |
+| **Secure Boot** | `Disabled` | Required to boot OpenCore |
+| **Fast Boot** | `Disabled` | Recommended to avoid incomplete USB and boot-device initialization |
+| **VT-d / IOMMU** | Keep default | `DisableIoMapper = true` is enabled and `DMAR.aml` / `Drop DMAR Table` are disabled by default; no BIOS changes needed |
+| **DVMT Pre-Allocated** | Locked at `60 MB` | Hard-locked in stock BIOS with no unlock option; fully handled by `-igfxdvmt`, `framebuffer-stolenmem=0000C003`, and the 5-in-1 `WhateverXe` build |
+
+---
+
+## Feature Status
+
+| Feature | Status | Notes |
+| :--- | :---: | :--- |
+| **Intel Iris Xe Graphics Acceleration** | ✅ Working | 5-in-1 custom `WhateverXe 0.8.7` ([Mou7s/WhateverXe](https://github.com/Mou7s/WhateverXe): [`feat/wex-noccs`](https://github.com/Mou7s/WhateverXe/tree/feat/wex-noccs) + [`fix/display13-wake-gate`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-wake-gate) + [`fix/display13-edp-warm-reboot`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-edp-warm-reboot) + [`fix/display13-hidpi-wm`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-hidpi-wm) + [`fix/display13-scaler-cdclk`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-scaler-cdclk), paired with `WhateverXe Graphics 0.4.6`) + `AMFIAnchor 0.1.2` / `AMFIAnchorInjector` (`1536 MB`, Metal 2, 99.7% RC6, boot-args `-allow3d -disablegfxfirmware -igfxdvmt -wex-noccs`; fixes Electron/Skia Graphite Metal Compute hangs; references upstream [WhateverXe#200](https://github.com/b00t0x/WhateverXe/issues/200) / [#252](https://github.com/b00t0x/WhateverXe/issues/252) / [#297](https://github.com/b00t0x/WhateverXe/pull/297)) |
+| **Native 120 Hz / 10 bpc / HiDPI** | ✅ Working | Paired with [`Extras/DisplayVendorID-9e5/DisplayProductID-c5d`](Extras/DisplayVendorID-9e5/DisplayProductID-c5d) and `fix/display13-scaler-cdclk`: native **`2560 × 1600 @ 120 Hz` + 10 bpc + 5-tier 2x Retina HiDPI**, verified with zero-flicker reboots at `1440 × 900 @ 120 Hz` on the 60 MB locked DVMT |
+| **CPU Power Management & Hybrid Scheduling** | ✅ Working | Native XCPM (`SSDT-PLUG-ALT`) + `CpuTopologyRebuild 2.0.2` + `CpuTscSync`; ~3.6 W idle package power, full 4.7 GHz turbo on AC |
+| **Touchpad (Native GPIO Interrupts)** | ✅ Working | Custom-patched `VoodooI2C` + `VoodooGPIO` (upstreamed in [VoodooGPIO#23](https://github.com/VoodooI2C/VoodooGPIO/pull/23)) + `VoodooI2CHID 476c90a`, 0 interrupts at idle |
+| **Intel AX211 Bluetooth** | ✅ Working | `IntelBluetoothFirmware 2.5.3` + `IntelBTPatcher 2.5.3` + `BlueToolFixup 2.7.2` (`Transport: USB`) |
+| **Intel AX211 Wi-Fi** | ✅ Working | `itlwm 2.3.0` + [HeliPort](https://github.com/OpenIntelWireless/HeliPort/releases) |
+| **Audio / Speakers / Microphone** | ✅ Working | `AppleALC 1.9.8` (`layout-id=13`) + `SimpleHDA 1.0.2` |
+| **Battery / Backlight / Hotkeys** | ✅ Working | `VirtualSMC` + `SMCBatteryManager` + `ECEnabler` + `BrightnessKeys` + native `AppleBacklightDisplay` (`SSDT-PNLF` in `Scope (\_SB)`, `_UID=19`, injecting the `F19T0c5d` 16-bit PWM curve via `WhateverXeBacklightProfile`) |
+| **USB Mapping** | ✅ Working | `USBToolBox` + `UTBMap` (internal Bluetooth `HS07` set to type `255`) |
+| **NVMe Power Management** | ✅ Working | `NVMeFix 1.1.3` |
+| **Graphical Boot Picker** | ✅ Working | `OpenCanopy 1.0.8` + `Acidanthera\GoldenGate` 2x HiDPI theme (press Space to reveal auxiliary entries) |
+| **macOS Warm Reboot** | ✅ Working | `FACP 0xB2 → 0xCF9/0x0E` FULL_RST + `SetupVirtualMap=true` + `display13BootPanelPowerCycle` (reboots cleanly back to the desktop from inside macOS) |
+| **Display Sleep & Wake** | ✅ Working | `fix/display13-wake-gate` + `-wex-noccs` (verified clean wake after 39s display sleep; no need to disable display sleep) |
+| **System Sleep (S0ix)** | ⚠️ Limited | 13th-gen ultrabooks only expose S0ix (Modern Standby) without legacy S3 deep sleep; disable system sleep and keep display sleep via the `pmset` snippet below |
+
+---
+
+## Quick Start & Post-Install
+
+### 1. Generate SMBIOS Identifiers
+
+Run [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) to generate identifiers for **`MacBookPro16,2`**, then populate `MLB`, `ROM`, `SystemSerialNumber`, and `SystemUUID` under `PlatformInfo` → `Generic` in `EFI/OC/config.plist`.
+
+### 2. Enable Native 120 Hz + 10 bpc + 5-Tier 2x Retina HiDPI
+
+Because the stock BIOS locks DVMT at **60 MB**, keep `-igfxdvmt` and `framebuffer-stolenmem=0000C003` intact. With `fix/display13-hidpi-wm` and `fix/display13-scaler-cdclk` in `WhateverXe 0.8.7`, native **`2560 × 1600 @ 120 Hz`**, **10 bpc color**, and 5-tier 2x Retina HiDPI (`1024 × 640`, `1280 × 800`, `1440 × 900`, `1600 × 1000`, `1680 × 1050`) work cleanly—verified with zero-flicker reboots at `1440 × 900 @ 120 Hz`.
+
+Run this single command from the repository root to install [`Extras/DisplayVendorID-9e5/DisplayProductID-c5d`](Extras/DisplayVendorID-9e5/DisplayProductID-c5d) and enable HiDPI, then reboot and pick your refresh rate (`120 Hz`) and scaling tier in **System Settings → Displays**:
+
+```bash
+sudo mkdir -p /Library/Displays/Contents/Resources/Overrides/DisplayVendorID-9e5 && sudo cp Extras/DisplayVendorID-9e5/DisplayProductID-c5d /Library/Displays/Contents/Resources/Overrides/DisplayVendorID-9e5/ && sudo defaults write /Library/Preferences/com.apple.windowserver DisplayResolutionEnabled -bool true
+```
+
+### 3. Install the Wi-Fi Client (HeliPort)
+
+This EFI drives the Intel AX211 Wi-Fi adapter with `itlwm 2.3.0`. After booting into macOS, install [HeliPort](https://github.com/OpenIntelWireless/HeliPort/releases) to connect to Wi-Fi and enable launch at login.
+
+> Due to Intel Wi-Fi / `itlwm` limitations, Apple Continuity features such as AirDrop and Handoff are not supported.
+
+### 4. Configure Physical Touchpad Click
+
+`VoodooInput 1.1.7` emulates a Magic Trackpad 2 physical click with a fixed `Pressure = 120`. On macOS 26, open **System Settings → Trackpad → Point & Click** and set **Click** firmness to **Light** for 100% reliable physical left-clicks; enabling **Tap to click** is also recommended.
+
+### 5. Power & Sleep Configuration (S0ix)
+
+Display sleep and wake work reliably, but 13th-gen laptops only provide S0ix rather than traditional S3 sleep. Disable system sleep while keeping 5 / 10 minute display sleep, and enable Low Power Mode on battery:
+
+```bash
+sudo pmset -a disablesleep 1 hibernatemode 0 standby 0 powernap 0 proximitywake 0 tcpkeepalive 0 womp 0
+sudo pmset -b displaysleep 5 lowpowermode 1
+sudo pmset -c displaysleep 10
+```
+
+---
+
+## Important Notes & Caveats
+
+1. **SIP Configuration (`csr-active-config = 0x803`)**
+   * `NVRAM` sets `csr-active-config` to `03080000` (`0x803`) to partially disable SIP (allowing unsigned AuxKC extensions and system volume patches), which is required by `WhateverXe Graphics` (`/Library/Extensions` and `/Library/GPUBundles`).
+   * `SimpleHDA 1.0.2` uses in-memory dynamic linking (relying only on `DisableLinkeditJettison = true`) and does not itself require lowered SIP.
+2. **`AMFIAnchor` & `AMFIAnchorInjector` (`MaxKernel` Guard)**
+   * Both kexts inject the `b00t0x` code-signing trust anchor so `WhateverXe`'s userspace Metal/GPU bundles pass AMFI verification on macOS 26.
+   * Both entries set `MaxKernel = 25.99.99` in `config.plist` (active on macOS 26 / Darwin 25 only). **Check for updated versions before upgrading to a newer major macOS release (e.g., macOS 27 / Darwin 26+)**, otherwise they will stop loading and GPU acceleration will fail.
+3. **`LauncherOption = Full` (Firmware NVRAM Boot Entry)**
+   * `Misc → Boot → LauncherOption` is set to `Full` to keep Windows from overwriting the OpenCore boot entry on an internal dual-boot drive.
+   * **If you are only testing from a USB flash drive and do not want an `OpenCore` entry written to motherboard NVRAM, change it to `Disabled` first.**
+4. **Dormant `DMAR.aml` (Do Not Enable Alone)**
+   * `EFI/OC/ACPI/DMAR.aml` and `ACPI → Delete → Drop DMAR Table` are both disabled by default, with `Kernel → Quirks → DisableIoMapper = true`.
+   * **Never enable `DMAR.aml` by itself.** If you experiment with VT-d, you must simultaneously enable `Drop DMAR Table`, enable `DMAR.aml`, and set `DisableIoMapper = false`—noting that `DRHD#0` (`00:02.0` iGPU) in `DMAR.aml` may conflict with `WhateverXe`.
+5. **Shutdown, Reboot & Dual-Boot Switching**
+   * **Warm reboots within macOS work natively** via the Apple menu's Restart option.
+   * **Cold boot (S5 power-off) is still recommended when switching from Windows to macOS**: power off for 5–10 seconds so the Intel AX211 Bluetooth firmware fully resets.
+
+---
+
+## Credits & Upstream Contributions
+
+* [OpenCorePkg](https://github.com/acidanthera/OpenCorePkg), [Lilu](https://github.com/acidanthera/Lilu), [VirtualSMC](https://github.com/acidanthera/VirtualSMC), [AppleALC](https://github.com/acidanthera/AppleALC), [BrcmPatchRAM](https://github.com/acidanthera/BrcmPatchRAM), [NVMeFix](https://github.com/acidanthera/NVMeFix)
+* [WhateverXe](https://github.com/b00t0x/WhateverXe), `AMFIAnchor`, and `CpuTopologyRebuild` (`b00t0x`) — 5-in-1 custom build from [Mou7s/WhateverXe](https://github.com/Mou7s/WhateverXe) ([`feat/wex-noccs`](https://github.com/Mou7s/WhateverXe/tree/feat/wex-noccs), [`fix/display13-wake-gate`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-wake-gate), [`fix/display13-edp-warm-reboot`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-edp-warm-reboot), [`fix/display13-hidpi-wm`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-hidpi-wm), [`fix/display13-scaler-cdclk`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-scaler-cdclk)), addressing upstream [WhateverXe#200](https://github.com/b00t0x/WhateverXe/issues/200), [#252](https://github.com/b00t0x/WhateverXe/issues/252), and [#297](https://github.com/b00t0x/WhateverXe/pull/297) (credit: [coolchenK/WhateverXe](https://github.com/coolchenK/WhateverXe))
+* `SimpleHDA` (`laobamac`) — macOS 26 (Tahoe) HDA audio restoration alongside `AppleALC`
+* [VoodooI2C](https://github.com/VoodooI2C/VoodooI2C) & [VoodooGPIO](https://github.com/VoodooI2C/VoodooGPIO) — includes level-triggered interrupt storm fixes ([VoodooI2C#595](https://github.com/VoodooI2C/VoodooI2C/pull/595) & [VoodooGPIO#23](https://github.com/VoodooI2C/VoodooGPIO/pull/23)) + `VoodooI2CHID 476c90a` (#81 + #82)
+* [lshbluesky/IntelBluetoothFirmware](https://github.com/lshbluesky/IntelBluetoothFirmware) (v2.5.3 Tahoe support) & [OpenIntelWireless/itlwm](https://github.com/OpenIntelWireless/itlwm) / [HeliPort](https://github.com/OpenIntelWireless/HeliPort)

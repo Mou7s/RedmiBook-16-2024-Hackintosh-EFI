@@ -5,9 +5,18 @@
 	<key>DisplayProductID</key>
 	<integer>3165</integer>
 	<key>DisplayProductName</key>
-	<string>RedmiBook 16 2024 (HiDPI)</string>
+	<string>RedmiBook 16 2024 (HiDPI 120Hz 10bpc)</string>
 	<key>DisplayVendorID</key>
 	<integer>2533</integer>
+	<key>IODisplayEDID</key>
+	<data>
+	AP///////wAJ5V0MAAAAABkhAQS1IhV4Bw4lpFVKnCUOUFQAAAABAQEBAQEBAQEBAQEB
+	AQEB/2sAoKBAXmAwIDYAWNcQAAAa/NcAoKBAXmAwIDYAWNcQAAAYAAAA/QAweFDNOAEK
+	ICAgICAgAAAA/ABORTE2MFFETS1OWDMKAblwIHkCACIAKNlvCIX/CZ8ALwAfAD8GXQAC
+	AAUA8F8Dhf8JnwAvAB8APwZdAAIABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+	AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAz
+	kA==
+	</data>
 	<key>IOGFlags</key>
 	<integer>4</integer>
 	<key>scale-resolutions</key>
