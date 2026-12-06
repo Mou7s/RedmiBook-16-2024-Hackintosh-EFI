@@ -47,7 +47,7 @@ OpenCore `1.0.8` EFI for the **Xiaomi Redmi Book 16 2024** (`TM2305`, Intel 13th
 | **Intel AX211 Bluetooth** | ✅ Working | `IntelBluetoothFirmware 2.5.3` + `IntelBTPatcher 2.5.3` + `BlueToolFixup 2.7.2` (`Transport: USB`) |
 | **Intel AX211 Wi-Fi** | ✅ Working | `itlwm 2.3.0` + [HeliPort](https://github.com/OpenIntelWireless/HeliPort/releases) |
 | **Audio / Speakers / Microphone** | ✅ Working | `AppleALC 1.9.8` (`layout-id=13`) + `SimpleHDA 1.0.2` |
-| **Battery / Backlight / Hotkeys** | ✅ Working | `VirtualSMC` + `SMCBatteryManager` + `ECEnabler` + `BrightnessKeys` + native `AppleBacklightDisplay` (`SSDT-PNLF` in `Scope (\_SB)`, `_UID=19`, injecting the `F19T0c5d` 16-bit PWM curve via `WhateverXeBacklightProfile`) |
+| **Battery / Backlight / Hotkeys** | ✅ Working | `VirtualSMC` + `SMCBatteryManager` + `ECEnabler` + `SSDT-BATC` (`BAT0._BIX → XBIX`, reads real EC `BTCC` register on macOS with `0xFFFF → 0` fallback, fixing `CycleCount = 65535` false "Service Recommended" warning) + `BrightnessKeys` + native `AppleBacklightDisplay` (`SSDT-PNLF` in `Scope (\_SB)`, `_UID=19`, injecting the `F19T0c5d` 16-bit PWM curve via `WhateverXeBacklightProfile`) |
 | **USB Mapping** | ✅ Working | `USBToolBox` + `UTBMap` (internal Bluetooth `HS07` set to type `255`) |
 | **NVMe Power Management** | ✅ Working | `NVMeFix 1.1.3` |
 | **Graphical Boot Picker** | ✅ Working | `OpenCanopy 1.0.8` + `Acidanthera\GoldenGate` 2x HiDPI theme (press Space to reveal auxiliary entries) |
@@ -112,6 +112,14 @@ sudo pmset -c displaysleep 10
 5. **Shutdown, Reboot & Dual-Boot Switching**
    * **Warm reboots within macOS work natively** via the Apple menu's Restart option.
    * **Cold boot (S5 power-off) is still recommended when switching from Windows to macOS**: power off for 5–10 seconds so the Intel AX211 Bluetooth firmware fully resets.
+
+---
+
+## Changelog
+
+### v1.3.1
+* **Battery Cycle Count (`SSDT-BATC.aml`)**: Added `EFI/OC/ACPI/SSDT-BATC.aml` with an `ACPI → Patch` rename (`BAT0._BIX → XBIX`) to read the real Embedded Controller `BTCC` register on macOS (with an `0xFFFF → 0` fallback), fixing the bogus `CycleCount = 65535` reading and false "Service Recommended" battery health warning.
+* **CPU Sensors (`lilucpu=17`)**: Added `lilucpu=17` to `boot-args` so `SMCProcessor 1.3.8` recognizes the i5-13500H (`0xBA` Raptor Lake-H) CPUID and exposes CPU temperature, power, and voltage sensors.
 
 ---
 

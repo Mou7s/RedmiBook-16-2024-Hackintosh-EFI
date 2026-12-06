@@ -47,7 +47,7 @@
 | **Intel AX211 蓝牙** | ✅ 正常 | `IntelBluetoothFirmware 2.5.3` + `IntelBTPatcher 2.5.3` + `BlueToolFixup 2.7.2`（`Transport: USB`） |
 | **Intel AX211 Wi-Fi** | ✅ 正常 | `itlwm 2.3.0` + [HeliPort](https://github.com/OpenIntelWireless/HeliPort/releases) |
 | **声卡 / 扬声器 / 麦克风** | ✅ 正常 | `AppleALC 1.9.8`（`layout-id=13`）+ `SimpleHDA 1.0.2` |
-| **电池电量 / 背光 / 快捷键** | ✅ 正常 | `VirtualSMC` + `SMCBatteryManager` + `ECEnabler` + `BrightnessKeys` + 原生 `AppleBacklightDisplay`（`SSDT-PNLF` 位于 `Scope (\_SB)`、`_UID=19`，配合 `WhateverXeBacklightProfile` 注入 `F19T0c5d` 16-bit PWM 曲线） |
+| **电池电量 / 背光 / 快捷键** | ✅ 正常 | `VirtualSMC` + `SMCBatteryManager` + `ECEnabler` + `SSDT-BATC`（`BAT0._BIX → XBIX`，在 macOS 下读取 EC 真实 `BTCC` 寄存器并在 `0xFFFF` 时回退为 `0`，修复 `CycleCount = 65535` 导致的「建议维修」误报）+ `BrightnessKeys` + 原生 `AppleBacklightDisplay`（`SSDT-PNLF` 位于 `Scope (\_SB)`、`_UID=19`，配合 `WhateverXeBacklightProfile` 注入 `F19T0c5d` 16-bit PWM 曲线） |
 | **USB 定制** | ✅ 正常 | `USBToolBox` + `UTBMap`（内建蓝牙 `HS07` 已设为 `255`） |
 | **NVMe 功耗优化** | ✅ 正常 | `NVMeFix 1.1.3` |
 | **图形化引导菜单** | ✅ 正常 | `OpenCanopy 1.0.8` + `Acidanthera\GoldenGate` 2x HiDPI 主题（按空格键展开辅助项） |
@@ -112,6 +112,14 @@ sudo pmset -c displaysleep 10
 5. **关机、重启与双系统切换**
    * **macOS 内部热重启已正常工作**，可直接在 macOS 菜单中点击「重新启动」。
    * **Windows → macOS 跨系统切换仍建议冷启动（S5 断电）**：从 Windows 切回 macOS 时，建议关机断电 5~10 秒再开机，以彻底复位 Intel AX211 蓝牙固件状态。
+
+---
+
+## 更新日志
+
+### v1.3.1
+* **电池循环计数修复（`SSDT-BATC.aml`）**：新增 `EFI/OC/ACPI/SSDT-BATC.aml` 并配合 `ACPI → Patch` 重命名（`BAT0._BIX → XBIX`），在 macOS 下直接读取 EC 真实 `BTCC` 寄存器（并在异常值 `0xFFFF` 时回退为 `0`），彻底修复 `CycleCount = 65535` 与系统「建议维修」误报。
+* **CPU 传感器启用（`lilucpu=17`）**：在 `boot-args` 中加入 `lilucpu=17`，使 `SMCProcessor 1.3.8` 正确识别 i5-13500H（`0xBA` Raptor Lake-H）CPUID，恢复 CPU 温度、功耗与电压传感器读数。
 
 ---
 
