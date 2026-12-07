@@ -93,6 +93,24 @@ sudo pmset -b displaysleep 5 lowpowermode 1
 sudo pmset -c displaysleep 10
 ```
 
+### 6. Prevent Progressive UI Lag After ~1 Hour (`mediaanalysisd`)
+
+If the UI becomes progressively laggy after ~1 hour of use (and toggling the display resolution temporarily clears it), the culprit is macOS background media/photo analysis (`mediaanalysisd` / `photoanalysisd`) triggering recurring Metal/IGC shader compilation failures under `WhateverXe`. This eventually causes a `WAIT_ON_SCANLINE` `GPURestart` that resets the GPU ring without re-arming `IOAccelDisplayPipe`, leaving the display pipe degraded until a modeset/resolution switch. **`1440 × 900 @ 120 Hz` itself does not need to be lowered.**
+
+Disable both user LaunchAgents (fully reversible, no SIP or root-FS changes required):
+
+```bash
+launchctl bootout gui/$(id -u) /System/Library/LaunchAgents/com.apple.mediaanalysisd.plist 2>/dev/null; launchctl disable gui/$(id -u)/com.apple.mediaanalysisd
+launchctl bootout gui/$(id -u) /System/Library/LaunchAgents/com.apple.photoanalysisd.plist 2>/dev/null; launchctl disable gui/$(id -u)/com.apple.photoanalysisd
+```
+
+To restore them later:
+
+```bash
+launchctl enable gui/$(id -u)/com.apple.mediaanalysisd && launchctl bootstrap gui/$(id -u) /System/Library/LaunchAgents/com.apple.mediaanalysisd.plist
+launchctl enable gui/$(id -u)/com.apple.photoanalysisd && launchctl bootstrap gui/$(id -u) /System/Library/LaunchAgents/com.apple.photoanalysisd.plist
+```
+
 ---
 
 ## Important Notes & Caveats

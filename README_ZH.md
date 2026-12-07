@@ -93,6 +93,24 @@ sudo pmset -b displaysleep 5 lowpowermode 1
 sudo pmset -c displaysleep 10
 ```
 
+### 6. 解决约 1 小时后界面卡顿（禁用 `mediaanalysisd`）
+
+如果使用约 1 小时后出现持续性界面卡顿（切换显示器分辨率后可临时恢复流畅），原因在于 macOS 后台媒体/照片分析进程（`mediaanalysisd` / `photoanalysisd`）在 `WhateverXe` 下反复触发 Metal/IGC 着色器编译失败，进而引发 `WAIT_ON_SCANLINE` `GPURestart`；核显重置后不会重新初始化 `IOAccelDisplayPipe`，导致显示管线处于降级状态，直到切换分辨率触发 modeset 才恢复。**`1440 × 900 @ 120 Hz` 本身无需降级。**
+
+可通过禁用这两个用户级 LaunchAgent 彻底规避（完全可逆，无需修改 SIP 或系统卷）：
+
+```bash
+launchctl bootout gui/$(id -u) /System/Library/LaunchAgents/com.apple.mediaanalysisd.plist 2>/dev/null; launchctl disable gui/$(id -u)/com.apple.mediaanalysisd
+launchctl bootout gui/$(id -u) /System/Library/LaunchAgents/com.apple.photoanalysisd.plist 2>/dev/null; launchctl disable gui/$(id -u)/com.apple.photoanalysisd
+```
+
+如需恢复，执行以下命令即可：
+
+```bash
+launchctl enable gui/$(id -u)/com.apple.mediaanalysisd && launchctl bootstrap gui/$(id -u) /System/Library/LaunchAgents/com.apple.mediaanalysisd.plist
+launchctl enable gui/$(id -u)/com.apple.photoanalysisd && launchctl bootstrap gui/$(id -u) /System/Library/LaunchAgents/com.apple.photoanalysisd.plist
+```
+
 ---
 
 ## 注意事项与避坑指南
