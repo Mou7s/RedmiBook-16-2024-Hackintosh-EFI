@@ -40,7 +40,7 @@ OpenCore `1.0.8` EFI for the **Xiaomi Redmi Book 16 2024** (`TM2305`, Intel 13th
 
 | Feature | Status | Notes |
 | :--- | :---: | :--- |
-| **Intel Iris Xe Graphics Acceleration** | ✅ Working | 5-in-1 custom `WhateverXe 0.8.7` ([Mou7s/WhateverXe](https://github.com/Mou7s/WhateverXe): [`feat/wex-noccs`](https://github.com/Mou7s/WhateverXe/tree/feat/wex-noccs) + [`fix/display13-wake-gate`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-wake-gate) + [`fix/display13-edp-warm-reboot`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-edp-warm-reboot) + [`fix/display13-hidpi-wm`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-hidpi-wm) + [`fix/display13-scaler-cdclk`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-scaler-cdclk), paired with `WhateverXe Graphics 0.4.6`) + `AMFIAnchor 0.1.2` / `AMFIAnchorInjector` (`1536 MB`, Metal 2, 99.7% RC6, boot-args `-allow3d -disablegfxfirmware -igfxdvmt -wex-noccs lilucpu=17`; fixes Electron/Skia Graphite Metal Compute hangs; references upstream [WhateverXe#200](https://github.com/b00t0x/WhateverXe/issues/200) / [#252](https://github.com/b00t0x/WhateverXe/issues/252) / [#297](https://github.com/b00t0x/WhateverXe/issues/297) / [#304](https://github.com/b00t0x/WhateverXe/issues/304)) |
+| **Intel Iris Xe Graphics Acceleration** | ✅ Working | Custom `WhateverXe 0.8.7` ([Mou7s/WhateverXe](https://github.com/Mou7s/WhateverXe): `local/redmibook-combined` — `feat/wex-noccs` + `fix/display13-wake-gate` + `fix/display13-edp-warm-reboot` + `fix/display13-hidpi-wm` + `fix/display13-scaler-cdclk` + WebKit Metal `CS` allowlist + RCS0 recovery/throttling/`FF_MODE2` fix + `Wa_14010919138` + `CSB12-intake` same-context guard, paired with `WhateverXe Graphics 0.4.6`) + `AMFIAnchor 0.1.2` / `AMFIAnchorInjector` (`1536 MB`, Metal 2, 99.7% RC6, boot-args `-allow3d -disablegfxfirmware -igfxdvmt -wex-noccs lilucpu=17`; fixes Safari WebKit Metal acceleration, post-`GPURestart` lag, `CSB12-intake` panics, and Electron/Skia Graphite hangs; references upstream [WhateverXe#200](https://github.com/b00t0x/WhateverXe/issues/200) / [#252](https://github.com/b00t0x/WhateverXe/issues/252) / [#297](https://github.com/b00t0x/WhateverXe/issues/297) / [#304](https://github.com/b00t0x/WhateverXe/issues/304)) |
 | **Native 120 Hz / 10 bpc / HiDPI** | ✅ Working | Paired with [`Extras/DisplayVendorID-9e5/DisplayProductID-c5d`](Extras/DisplayVendorID-9e5/DisplayProductID-c5d) and `fix/display13-scaler-cdclk`: native **`2560 × 1600 @ 120 Hz` + 10 bpc + 5-tier 2x Retina HiDPI**, verified with zero-flicker reboots at `1440 × 900 @ 120 Hz` on the 60 MB locked DVMT |
 | **CPU Power Management, Scheduling & Sensors** | ✅ Working | Native XCPM (`SSDT-PLUG-ALT`) + `CpuTopologyRebuild 2.0.2` + `CpuTscSync` + `SMCProcessor 1.3.8` (`lilucpu=17` required for `i5-13500H` `0xBA` Raptor Lake-H CPUID to enable CPU temp/power/voltage sensors); ~3.6 W idle package power, full 4.7 GHz turbo on AC |
 | **Touchpad (Native GPIO Interrupts)** | ✅ Working | Custom-patched `VoodooI2C` + `VoodooGPIO` (upstreamed in [VoodooGPIO#23](https://github.com/VoodooI2C/VoodooGPIO/pull/23)) + `VoodooI2CHID 476c90a`, 0 interrupts at idle |
@@ -111,6 +111,10 @@ launchctl enable gui/$(id -u)/com.apple.mediaanalysisd && launchctl bootstrap gu
 launchctl enable gui/$(id -u)/com.apple.photoanalysisd && launchctl bootstrap gui/$(id -u) /System/Library/LaunchAgents/com.apple.photoanalysisd.plist
 ```
 
+### 7. Unlock Native 120 Hz Animations in Safari
+
+With the updated `WhateverXe 0.8.7` build, `com.apple.WebKit.GPU` now loads `AppleIntelTGLGraphicsMTLDriver` and `@loader_path/CS` cleanly (full Metal acceleration for Canvas, WebGL, WebGPU, and CSS compositing). By default, Safari still caps page animations at 60 fps on 120 Hz panels—open **Safari → Settings → Feature Flags**, uncheck **Prefer Page Rendering Updates near 60fps**, and restart Safari to unlock native 120 Hz scrolling and animations.
+
 ---
 
 ## Important Notes & Caveats
@@ -134,6 +138,12 @@ launchctl enable gui/$(id -u)/com.apple.photoanalysisd && launchctl bootstrap gu
 ---
 
 ## Changelog
+
+### v1.3.2
+* **Safari WebKit Metal Hardware Acceleration (`WhateverXe 0.8.7`)**: Added `"CS"` to the `Client::WebKitGPU` `AppleIntelTGLGraphicsMTLDriver.bundle` sandbox allowlist (`kern_xe_data_policy.hpp`), fixing `com.apple.WebKit.GPU` failing to `dlopen` `AppleIntelTGLGraphicsMTLDriver` (`@loader_path/CS` blocked by sandbox) and restoring native Metal GPU acceleration in Safari.
+* **Post-`GPURestart` UI Lag Fix (`WhateverXe 0.8.7`)**: Extended bounded single-pass stamp completion in `kern_tgl_recovery.hpp` to `RCS0` (`engine == 0`) with `affected+0x17C` clear, re-applied `FF_MODE2` (`0x6604 = 0xE0040000`) after `GDRST`, and zeroed `IGHwCsStatsTracker::LastContextRunTimeNS[0..3]` in `wrapTGLCSBReset` so multi-second GPU hangs cannot leave `IGScheduler5::verifyThrottling` throttling the UI.
+* **`CSB12-intake error=4` Kernel Panic Fix (`WhateverXe 0.8.7`)**: Added live bank-state-aware handling in `wrapTGLCSBProcess` for the rare Gen12 same-context `!newQueue && detail == 0` CSB transition (`r82` / `r113 CSB12-intake` panic) instead of unconditionally panicking, with live `TGLCSB12SameCtxLive` telemetry.
+* **`Signature 803` Hardware WA & Hang Telemetry (`WhateverXe 0.8.7`)**: Enabled native `Wa_14010919138` (`GEN7_FF_THREAD_MODE` `0x20A0[19]`, preserved across resets via `_rcsResetRegisters[10]`), enabled `TGLSubmitHistoryReady` on A7A0, fixed `kern_tgl_hang_detail.hpp` ring BBS matching (`0x18800101`/`0x18900101`) and forward stamp scan to `tail`, and added an opt-in `-wex-rcs-wa=<mask>` debug flag (default `0`).
 
 ### v1.3.1
 * **Battery Cycle Count (`SSDT-BATC.aml`)**: Added `EFI/OC/ACPI/SSDT-BATC.aml` with an `ACPI → Patch` rename (`BAT0._BIX → XBIX`) to read the real Embedded Controller `BTCC` register on macOS (with an `0xFFFF → 0` fallback), fixing the bogus `CycleCount = 65535` reading and false "Service Recommended" battery health warning.

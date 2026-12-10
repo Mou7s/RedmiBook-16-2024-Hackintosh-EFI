@@ -40,7 +40,7 @@
 
 | 功能 | 状态 | 说明 |
 | :--- | :---: | :--- |
-| **Intel Iris Xe 核显加速** | ✅ 正常 | 5 合 1 自定义构建 `WhateverXe 0.8.7`（[Mou7s/WhateverXe](https://github.com/Mou7s/WhateverXe)：[`feat/wex-noccs`](https://github.com/Mou7s/WhateverXe/tree/feat/wex-noccs) + [`fix/display13-wake-gate`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-wake-gate) + [`fix/display13-edp-warm-reboot`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-edp-warm-reboot) + [`fix/display13-hidpi-wm`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-hidpi-wm) + [`fix/display13-scaler-cdclk`](https://github.com/Mou7s/WhateverXe/tree/fix/display13-scaler-cdclk)，配套 `WhateverXe Graphics 0.4.6`）+ `AMFIAnchor 0.1.2` / `AMFIAnchorInjector`（`1536 MB`、Metal 2、99.7% RC6，启动参数 `-allow3d -disablegfxfirmware -igfxdvmt -wex-noccs lilucpu=17`，修复 Electron/Skia Graphite Metal Compute 卡死，关联上游 [WhateverXe#200](https://github.com/b00t0x/WhateverXe/issues/200) / [#252](https://github.com/b00t0x/WhateverXe/issues/252) / [#297](https://github.com/b00t0x/WhateverXe/issues/297) / [#304](https://github.com/b00t0x/WhateverXe/issues/304)） |
+| **Intel Iris Xe 核显加速** | ✅ 正常 | 自定义构建 `WhateverXe 0.8.7`（[Mou7s/WhateverXe](https://github.com/Mou7s/WhateverXe)：`local/redmibook-combined` —— `feat/wex-noccs` + `fix/display13-wake-gate` + `fix/display13-edp-warm-reboot` + `fix/display13-hidpi-wm` + `fix/display13-scaler-cdclk` + WebKit Metal `CS` 白名单 + RCS0 复位/限流/`FF_MODE2` 修复 + `Wa_14010919138` + `CSB12-intake` 防死机修复，配套 `WhateverXe Graphics 0.4.6`）+ `AMFIAnchor 0.1.2` / `AMFIAnchorInjector`（`1536 MB`、Metal 2、99.7% RC6，启动参数 `-allow3d -disablegfxfirmware -igfxdvmt -wex-noccs lilucpu=17`，修复 Safari WebKit Metal 加速、`GPURestart` 后卡顿、`CSB12-intake` 内核 Panic 与 Electron/Skia Graphite 卡死，关联上游 [WhateverXe#200](https://github.com/b00t0x/WhateverXe/issues/200) / [#252](https://github.com/b00t0x/WhateverXe/issues/252) / [#297](https://github.com/b00t0x/WhateverXe/issues/297) / [#304](https://github.com/b00t0x/WhateverXe/issues/304)） |
 | **原生 120 Hz / 10 bpc / HiDPI** | ✅ 正常 | 配合 [`Extras/DisplayVendorID-9e5/DisplayProductID-c5d`](Extras/DisplayVendorID-9e5/DisplayProductID-c5d) 与 `fix/display13-scaler-cdclk`，支持原生 **`2560 × 1600 @ 120 Hz` + 10 bpc 色深 + 5 档 2x Retina HiDPI**；在 60 MB 锁死 DVMT 下已实测 `1440 × 900 @ 120 Hz` 零闪屏重启 |
 | **CPU 电源管理、调度与传感器** | ✅ 正常 | 原生 XCPM（`SSDT-PLUG-ALT`）+ `CpuTopologyRebuild 2.0.2` + `CpuTscSync` + `SMCProcessor 1.3.8`（需搭配 `lilucpu=17` 以识别 `i5-13500H` 的 `0xBA` Raptor Lake-H CPUID，启用 CPU 温度/功耗/电压传感器），待机封装功耗约 3.6 W，插电满血 4.7 GHz |
 | **触摸板（原生 GPIO 中断）** | ✅ 正常 | 自定义修复版 `VoodooI2C` + `VoodooGPIO`（已提交上游 [VoodooGPIO#23](https://github.com/VoodooI2C/VoodooGPIO/pull/23)）+ `VoodooI2CHID 476c90a`，静止 0 中断 |
@@ -111,6 +111,10 @@ launchctl enable gui/$(id -u)/com.apple.mediaanalysisd && launchctl bootstrap gu
 launchctl enable gui/$(id -u)/com.apple.photoanalysisd && launchctl bootstrap gui/$(id -u) /System/Library/LaunchAgents/com.apple.photoanalysisd.plist
 ```
 
+### 7. 解锁 Safari 原生 120 Hz 网页动画
+
+更新版 `WhateverXe 0.8.7` 已修复 `com.apple.WebKit.GPU` 加载 `AppleIntelTGLGraphicsMTLDriver`（及 `@loader_path/CS`）被沙盒拦截的问题，恢复 Safari 完整 Metal 硬件加速（Canvas、WebGL、WebGPU、CSS 合成）。由于 Safari 在 120 Hz 屏幕上默认开启 60 fps 帧率限制，可在 **Safari → 设置 → 功能标志** 中取消勾选 **Prefer Page Rendering Updates near 60fps** 并重启 Safari，以解锁原生 120 Hz 滚动与动画。
+
 ---
 
 ## 注意事项与避坑指南
@@ -134,6 +138,12 @@ launchctl enable gui/$(id -u)/com.apple.photoanalysisd && launchctl bootstrap gu
 ---
 
 ## 更新日志
+
+### v1.3.2
+* **Safari WebKit Metal 硬件加速修复（`WhateverXe 0.8.7`）**：在 `kern_xe_data_policy.hpp` 的 `Client::WebKitGPU` 白名单中补齐 `AppleIntelTGLGraphicsMTLDriver.bundle/Contents/MacOS/CS`，修复 `com.apple.WebKit.GPU` 加载 `AppleIntelTGLGraphicsMTLDriver` 被沙盒拦截导致无 Metal 设备的问题，恢复 Safari 完整 GPU 硬件加速。
+* **GPU 复位后持续卡顿修复（`WhateverXe 0.8.7`）**：将 `kern_tgl_recovery.hpp` 的有界单次 stamp 校验扩展至 `RCS0`（`engine == 0`）并清零 `affected+0x17C`；在 `wrapTGLCSBReset` 中于 `GDRST` 后补写 `FF_MODE2`（`0x6604 = 0xE0040000`），并清零 `IGHwCsStatsTracker::LastContextRunTimeNS[0..3]`，消除长时间挂起后 `IGScheduler5::verifyThrottling` 残留导致的持续限流卡顿。
+* **`CSB12-intake error=4` 内核 Panic 修复（`WhateverXe 0.8.7`）**：在 `wrapTGLCSBProcess` 中为罕见的 Gen12 同上下文 `!newQueue && detail == 0` 硬件 CSB 事件增加基于实时 bank 状态的安全分发（取代直接 `PANIC`），并暴露 `TGLCSB12SameCtxLive` IORegistry 计数器。
+* **`Signature 803` 硬件 WA 与挂起采样修复（`WhateverXe 0.8.7`）**：启用原生 `Wa_14010919138`（`GEN7_FF_THREAD_MODE` `0x20A0[19]`，复位自动保留），解锁 A7A0 上的 `TGLSubmitHistoryReady`，修复 `kern_tgl_hang_detail.hpp` 的 `0x18800101`/`0x18900101` BBS 匹配与向 `tail` 前向扫描，并新增默认关闭的 `-wex-rcs-wa=<mask>` 调试参数。
 
 ### v1.3.1
 * **电池循环计数修复（`SSDT-BATC.aml`）**：新增 `EFI/OC/ACPI/SSDT-BATC.aml` 并配合 `ACPI → Patch` 重命名（`BAT0._BIX → XBIX`），在 macOS 下直接读取 EC 真实 `BTCC` 寄存器（并在异常值 `0xFFFF` 时回退为 `0`），彻底修复 `CycleCount = 65535` 与系统「建议维修」误报。
