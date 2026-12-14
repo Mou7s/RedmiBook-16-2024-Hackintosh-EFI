@@ -3,3 +3,4 @@
 *.bak
 *.bak.plist
 opencore-*.txt
+.commandcode/
