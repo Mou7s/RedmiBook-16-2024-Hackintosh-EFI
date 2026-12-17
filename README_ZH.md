@@ -42,7 +42,7 @@
 | :--- | :---: | :--- |
 | **Intel Iris Xe 核显加速** | ✅ 正常 | 自定义构建 `WhateverXe 0.8.7`（[Mou7s/WhateverXe](https://github.com/Mou7s/WhateverXe)：`local/redmibook-combined` —— `feat/wex-noccs` + `fix/display13-wake-gate` + `fix/display13-edp-warm-reboot` + `fix/display13-hidpi-wm` + `fix/display13-scaler-cdclk` + WebKit Metal `CS` 白名单 + RCS0 复位/限流/`FF_MODE2` 修复 + `Wa_14010919138` + `CSB12-intake` 防死机修复，配套 `WhateverXe Graphics 0.4.6`）+ `AMFIAnchor 0.1.2` / `AMFIAnchorInjector`（`1536 MB`、Metal 2、99.7% RC6，启动参数 `-allow3d -disablegfxfirmware -igfxdvmt -wex-noccs -wex-rcs-wa lilucpu=17`，修复 Safari WebKit Metal 加速、`Signature 803` RCS0 `ConstCacheInv` 挂死、`GPURestart` 后卡顿、`CSB12-intake` 内核 Panic 与 Electron/Skia Graphite 卡死，关联上游 [WhateverXe#200](https://github.com/b00t0x/WhateverXe/issues/200) / [#252](https://github.com/b00t0x/WhateverXe/issues/252) / [#297](https://github.com/b00t0x/WhateverXe/issues/297) / [#304](https://github.com/b00t0x/WhateverXe/issues/304)） |
 | **原生 120 Hz / 10 bpc / HiDPI** | ✅ 正常 | 配合 [`Extras/DisplayVendorID-9e5/DisplayProductID-c5d`](Extras/DisplayVendorID-9e5/DisplayProductID-c5d) 与 `fix/display13-scaler-cdclk`，支持原生 **`2560 × 1600 @ 120 Hz` + 10 bpc 色深 + 5 档 2x Retina HiDPI**；在 60 MB 锁死 DVMT 下已实测 `1440 × 900 @ 120 Hz` 零闪屏重启 |
-| **CPU 电源管理、调度与传感器** | ✅ 正常 | 原生 XCPM（`SSDT-PLUG-ALT`）+ `CpuTopologyRebuild 2.0.2` + `CpuTscSync` + `SMCProcessor 1.3.8`（需搭配 `lilucpu=17` 以识别 `i5-13500H` 的 `0xBA` Raptor Lake-H CPUID，启用 CPU 温度/功耗/电压传感器），待机封装功耗约 3.6 W，插电满血 4.7 GHz |
+| **CPU 电源管理、调度与传感器** | ✅ 正常 | 原生 XCPM（`SSDT-PLUG-ALT`）+ `HybridPM.kext`（`hpmpl1=47 -hpmusboff`，修复 13 代 P 核 HWP 78.7 MHz 换算、设置 `EPP=64`、关闭节能睿频 `MSR 0x1FC`、开启自主升频 `hwpauto` 及 C8/C10 深度休眠，并解锁 `MSR 0x610` + `MCHBAR 0x59A0` PL1/PL2）+ `SSDT-PERF.aml`（插电自动写 `H_EC.STNM=4` / 47W，拔电切静谧模式 `STNM=2` / 20W）+ `CpuTopologyRebuild 2.0.2` + `CpuTscSync` + `SMCProcessor 1.3.8`（`lilucpu=17`），插电全核满载由 26.5 W / 2.40 GHz 提升至 **39 W / 3.44 GHz**（长时稳态 **29–30 W / 3.05 GHz**） |
 | **触摸板（原生 GPIO 中断）** | ✅ 正常 | 自定义修复版 `VoodooI2C` + `VoodooGPIO`（已提交上游 [VoodooGPIO#23](https://github.com/VoodooI2C/VoodooGPIO/pull/23)）+ `VoodooI2CHID 476c90a`，静止 0 中断 |
 | **Intel AX211 蓝牙** | ✅ 正常 | `IntelBluetoothFirmware 2.5.3` + `IntelBTPatcher 2.5.3` + `BlueToolFixup 2.7.2`（`Transport: USB`） |
 | **Intel AX211 Wi-Fi** | ✅ 正常 | `itlwm 2.3.0` + [HeliPort](https://github.com/OpenIntelWireless/HeliPort/releases) |
@@ -139,6 +139,10 @@ launchctl enable gui/$(id -u)/com.apple.photoanalysisd && launchctl bootstrap gu
 
 ## 更新日志
 
+### v1.3.3
+* **13 代混合架构性能释放优化（`HybridPM.kext` + `hpmpl1=47 -hpmusboff`）**：集成自定义编译版 `HybridPM.kext`（基于 `Thatisjigen/HybridPM` / `JulioNectar` XE-PM，补充 `MSR 0x610` + `MCHBAR 0x59A0` PL1/PL2 解锁与实时 `debug.hybridpm.pl1_w` / `msr_pl1_*` 诊断项），修复 Apple XCPM 与 13 代 P 核的 100 MHz vs 78.7 MHz HWP 换算偏差，设置 `EPP = 64`、关闭节能睿频（`MSR 0x1FC[19]`）、启用自主 HWP 升频与 C8/C10，并加 `-hpmusboff` 避免干扰蓝牙/摄像头。实测 16 线程 AVX2/FMA 满载由原生 `26.5 W / 2.40 GHz` 提升至 **`39 W / 3.44 GHz`**（受无 Windows DPTF 时主板 EC PECI 硬件墙限制，10 秒后稳态维持在 **`29–30 W / 3.05 GHz`**，全核频率提升 +27% ~ +43%）。
+* **插拔电源自动性能/静谧切换（`SSDT-PERF.aml`）**：新增 `EFI/OC/ACPI/SSDT-PERF.aml` 与 3 条仅作用于 `DSDT` 的重命名补丁（`H_EC._REG → XREG`、`H_EC._Q0A → XQ0A`、`_WAK → XWAK`），在 macOS（`_OSI("Darwin")`）下自动按 `H_EC.ACIN` 切换：插电写 `STNM = 4`（全速极速档）+ `PPL1 = 47W`，拔电切 `STNM = 2`（静谧模式）+ `PPL1 = 20W`，双系统 Windows 完全隔离不受影响。
+
 ### v1.3.2
 * **Safari WebKit Metal 硬件加速修复（`WhateverXe 0.8.7`）**：在 `kern_xe_data_policy.hpp` 的 `Client::WebKitGPU` 白名单中补齐 `AppleIntelTGLGraphicsMTLDriver.bundle/Contents/MacOS/CS`，修复 `com.apple.WebKit.GPU` 加载 `AppleIntelTGLGraphicsMTLDriver` 被沙盒拦截导致无 Metal 设备的问题，恢复 Safari 完整 GPU 硬件加速。
 * **GPU 复位后持续卡顿修复（`WhateverXe 0.8.7`）**：将 `kern_tgl_recovery.hpp` 的有界单次 stamp 校验扩展至 `RCS0`（`engine == 0`）并清零 `affected+0x17C`；在 `wrapTGLCSBReset` 中于 `GDRST` 后补写 `FF_MODE2`（`0x6604 = 0xE0040000`），并清零 `IGHwCsStatsTracker::LastContextRunTimeNS[0..3]`，消除长时间挂起后 `IGScheduler5::verifyThrottling` 残留导致的持续限流卡顿。
@@ -158,3 +162,4 @@ launchctl enable gui/$(id -u)/com.apple.photoanalysisd && launchctl bootstrap gu
 * `SimpleHDA`（`laobamac`）—— 配合 `AppleALC` 在 macOS 26（Tahoe）下恢复 HDA 音频
 * [VoodooI2C](https://github.com/VoodooI2C/VoodooI2C) 与 [VoodooGPIO](https://github.com/VoodooI2C/VoodooGPIO) —— 含电平触发中断风暴修复（[VoodooI2C#595](https://github.com/VoodooI2C/VoodooI2C/pull/595) 与 [VoodooGPIO#23](https://github.com/VoodooI2C/VoodooGPIO/pull/23)）及 `VoodooI2CHID 476c90a`（#81 + #82）
 * [lshbluesky/IntelBluetoothFirmware](https://github.com/lshbluesky/IntelBluetoothFirmware)（v2.5.3 Tahoe 支持）与 [OpenIntelWireless/itlwm](https://github.com/OpenIntelWireless/itlwm) / [HeliPort](https://github.com/OpenIntelWireless/HeliPort)
+* [Thatisjigen/HybridPM](https://github.com/Thatisjigen/HybridPM) 与 [JulioNectar/Hackintosh-XPS13Plus-IrisXe-Tahoe](https://github.com/JulioNectar/Hackintosh-XPS13Plus-IrisXe-Tahoe)（XE-PM / `HybridPM.kext`，基于 TSNPL-1.0 非营利许可分发与归属）
