@@ -569,6 +569,24 @@
 			</dict>
 			<dict>
 				<key>Arch</key>
+				<string>Any</string>
+				<key>BundlePath</key>
+				<string>PMProbe.kext</string>
+				<key>Comment</key>
+				<string>Live MSR/MCHBAR PM probe &amp; PSys unlock</string>
+				<key>Enabled</key>
+				<true/>
+				<key>ExecutablePath</key>
+				<string>Contents/MacOS/PMProbe</string>
+				<key>MaxKernel</key>
+				<string></string>
+				<key>MinKernel</key>
+				<string></string>
+				<key>PlistPath</key>
+				<string>Contents/Info.plist</string>
+			</dict>
+			<dict>
+				<key>Arch</key>
 				<string>x86_64</string>
 				<key>BundlePath</key>
 				<string>CpuTscSync.kext</string>
@@ -1276,7 +1294,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>-allow3d -disablegfxfirmware -igfxdvmt -wex-noccs -wex-rcs-wa lilucpu=17 hpmpl1=47 -hpmusboff</string>
+				<string>-allow3d -disablegfxfirmware -igfxdvmt -wex-noccs -wex-rcs-wa lilucpu=17 hpmpl1=47 hpmcamidle=5000 hpmbtidle=10000</string>
 				<key>csr-active-config</key>
 				<data>
 				AwgAAA==
