@@ -52,8 +52,8 @@
 | **NVMe 功耗优化** | ✅ 正常 | `NVMeFix 1.1.3` |
 | **图形化引导菜单** | ✅ 正常 | `OpenCanopy 1.0.8` + `Acidanthera\GoldenGate` 2x HiDPI 主题（按空格键展开辅助项） |
 | **macOS 热重启** | ✅ 正常 | `FACP 0xB2 → 0xCF9/0x0E` FULL_RST + `SetupVirtualMap=true` + `display13BootPanelPowerCycle`（macOS 内部重启可直接正常进桌面） |
-| **息屏唤醒** | ✅ 正常 | `fix/display13-wake-gate` + `-wex-noccs`（已实测 39 秒息屏唤醒正常恢复，无需禁用自动息屏） |
-| **系统休眠（S0ix）** | ⚠️ 受限 | 13 代轻薄本仅支持 S0ix（Modern Standby），无传统 S3 深度睡眠，建议按下方命令禁用系统休眠并保留自动息屏 |
+| **息屏唤醒** | ⚠️ 间歇失效 | 锁屏后可能黑屏，临时规避方法见第 5 节 |
+| **系统休眠（S0ix）** | ⚠️ 受限 | 13 代轻薄本仅支持 S0ix（Modern Standby），无传统 S3 深度睡眠，建议按下方命令禁用系统休眠和自动息屏 |
 
 ---
 
@@ -85,14 +85,16 @@ sudo mkdir -p /Library/Displays/Contents/Resources/Overrides/DisplayVendorID-9e5
 
 ### 5. 系统休眠与省电设置（S0ix）
 
-自动息屏唤醒现已正常，但第 13 代轻薄本仅提供 S0ix 而无传统 S3 深度睡眠。建议禁用系统休眠、保留 5 / 10 分钟自动息屏，并在电池模式下开启低电量模式：
+这台机器支持 S0ix，缺少传统 S3 睡眠。为降低黑屏风险，可关闭系统休眠和空闲息屏。macOS 的锁屏界面另有 30 秒关屏计时器，即使设置了 `displaysleep 0` 也可能触发。
 
 ```bash
 sudo pmset -a disablesleep 1 sleep 0 hibernatemode 0 standby 0 powernap 0 proximitywake 0 tcpkeepalive 0 womp 0
-sudo pmset -b displaysleep 5 lowpowermode 1
-sudo pmset -c displaysleep 10
+sudo pmset -b displaysleep 0 lowpowermode 1
+sudo pmset -c displaysleep 0
 ```
 
+
+如需阻止锁屏计时器关屏，在仓库根目录执行 `bash tools/lock-display-guard/manage.sh install`（需要 Xcode 命令行工具）。当前用户登录后工具自动运行，锁屏时请求保持亮屏，解锁时释放。锁屏期间耗电会增加。此方法无法修复驱动唤醒故障，也不保证合盖或手动息屏后能恢复。执行 `bash tools/lock-display-guard/manage.sh uninstall` 可移除工具，保留原有 `pmset` 设置。
 ### 6. 解决约 1 小时后界面卡顿（禁用 `mediaanalysisd`）
 
 如果使用约 1 小时后出现持续性界面卡顿（切换显示器分辨率后可临时恢复流畅），原因在于 macOS 后台媒体/照片分析进程（`mediaanalysisd` / `photoanalysisd`）在 `WhateverXe` 下反复触发 Metal/IGC 着色器编译失败，进而引发 `WAIT_ON_SCANLINE` `GPURestart`；核显重置后不会重新初始化 `IOAccelDisplayPipe`，导致显示管线处于降级状态，直到切换分辨率触发 modeset 才恢复。**`1440 × 900 @ 120 Hz` 本身无需降级。**
@@ -134,6 +136,9 @@ launchctl enable gui/$(id -u)/com.apple.photoanalysisd && launchctl bootstrap gu
 5. **关机、重启与双系统切换**
    * **macOS 内部热重启已正常工作**，可直接在 macOS 菜单中点击「重新启动」。
    * **Windows → macOS 跨系统切换仍建议冷启动（S5 断电）**：从 Windows 切回 macOS 时，建议关机断电 5~10 秒再开机，以彻底复位 Intel AX211 蓝牙固件状态。
+6. **性能释放与电源适配器要求（100W PD / `Fn + K` 无效）**
+   * **满血 45–55W 释放必须使用 100W（20V 5A）PD 电源与 5A E-Marker 线**（且不要经扩展坞或多口分流）。接入 **≤65W**（如 45W / 65W）充电器时，即便 `MSR 0x610`、`MCHBAR 0x59A0` 与 `MSR 0x65C` 均已解锁，主板 EC 仍会在硬件层常驻拉高 `MSR 0x64F` 的 `OTHER`（`powermetrics` 显示 `CPU/GPU LIMIT ICCMAX/PL4/OTHER`，`sysctl debug.pmprobe.msr_64f` 即使空载也显示 `active=[OTHER]`），将 CPU 封装功耗强制限制在 **~20–22W**；这是 EC 固件的硬件保护机制，并非 `HybridPM` / `PMProbe` 失效，换回 100W 电源即可自动解除。
+   * **macOS 下 `Fn + K` 性能模式快捷键无效**（依赖 Windows 小米 WMI 驱动）。插拔电源与唤醒后的 EC 档位切换已完全由 `SSDT-PERF.aml`（hook `H_EC._REG` / `H_EC._Q0A` / `_WAK`）自动写入 `H_EC.STNM` 接管，无需也不能通过 `Fn + K` 切换。
 
 ---
 

@@ -49,3 +49,8 @@ All read-only sysctls query live hardware on every read (no caching):
 - MSR reads use `rdmsr_carefully()` so unsupported MSRs return `unreadable (GP)` / `EIO` instead of causing a `#GP` kernel panic.
 - MSR writes probe readability via `rdmsr_carefully()` before `wrmsr64()`, check lock bits where applicable, and verify by read-back.
 - MCHBAR MMIO reads check the PCI `0:0.0` enable bit and non-zero base, map only the 4 KB page at `mchbar | 0x5000` with `kIOMapInhibitCache`, and unmap/release immediately after each read.
+
+## Troubleshooting Notes
+
+- **Stuck at ~20–22 W with `active=[OTHER]` in `debug.pmprobe.msr_64f` (even at idle)**: If `msr_610` (`47W/64W`), `mchbar_59a0/59a4` (`47W/64W`), and `msr_65c` (`90W/100W`) are all unlocked but `powermetrics` reports `CPU/GPU LIMIT ICCMAX/PL4/OTHER` and `debug.pmprobe.msr_64f` keeps `active=[OTHER]` asserted, the EC is enforcing low-wattage adapter protection (typically caused by using a ≤65 W / power-shared USB-C PD charger instead of a dedicated 100 W 20V 5A adapter with a 5A E-Marker cable).
+- **`Fn + K` does not work under macOS**: Xiaomi's `Fn + K` performance hotkey depends on Windows WMI services and has no effect in Hackintosh. EC mode switching (`H_EC.STNM`) on AC/battery plug-unplug and wake is handled exclusively by `EFI/OC/ACPI/SSDT-PERF.aml`.

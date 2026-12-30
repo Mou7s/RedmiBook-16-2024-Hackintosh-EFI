@@ -52,8 +52,8 @@ OpenCore `1.0.8` EFI for the **Xiaomi Redmi Book 16 2024** (`TM2305`, Intel 13th
 | **NVMe Power Management** | ✅ Working | `NVMeFix 1.1.3` |
 | **Graphical Boot Picker** | ✅ Working | `OpenCanopy 1.0.8` + `Acidanthera\GoldenGate` 2x HiDPI theme (press Space to reveal auxiliary entries) |
 | **macOS Warm Reboot** | ✅ Working | `FACP 0xB2 → 0xCF9/0x0E` FULL_RST + `SetupVirtualMap=true` + `display13BootPanelPowerCycle` (reboots cleanly back to the desktop from inside macOS) |
-| **Display Sleep & Wake** | ✅ Working | `fix/display13-wake-gate` + `-wex-noccs` (verified clean wake after 39s display sleep; no need to disable display sleep) |
-| **System Sleep (S0ix)** | ⚠️ Limited | 13th-gen ultrabooks only expose S0ix (Modern Standby) without legacy S3 deep sleep; disable system sleep and keep display sleep via the `pmset` snippet below |
+| **Display Sleep & Wake** | ⚠️ Intermittent | The panel can stay dark after locking. See section 5 for a workaround. |
+| **System Sleep (S0ix)** | ⚠️ Limited | 13th-gen ultrabooks only expose S0ix (Modern Standby) without legacy S3 deep sleep; disable system sleep and display sleep via the `pmset` snippet below |
 
 ---
 
@@ -85,14 +85,16 @@ This EFI drives the Intel AX211 Wi-Fi adapter with `itlwm 2.3.0`. After booting 
 
 ### 5. Power & Sleep Configuration (S0ix)
 
-Display sleep and wake work reliably, but 13th-gen laptops only provide S0ix rather than traditional S3 sleep. Disable system sleep while keeping 5 / 10 minute display sleep, and enable Low Power Mode on battery:
+This laptop supports S0ix and lacks traditional S3 sleep. To reduce the risk of a black screen, disable system and idle display sleep. The macOS lock screen can still turn the display off after 30 seconds with `displaysleep 0`.
 
 ```bash
 sudo pmset -a disablesleep 1 sleep 0 hibernatemode 0 standby 0 powernap 0 proximitywake 0 tcpkeepalive 0 womp 0
-sudo pmset -b displaysleep 5 lowpowermode 1
-sudo pmset -c displaysleep 10
+sudo pmset -b displaysleep 0 lowpowermode 1
+sudo pmset -c displaysleep 0
 ```
 
+
+To guard against the lock screen timer, run `bash tools/lock-display-guard/manage.sh install` from the repository root with Xcode Command Line Tools installed. The agent starts at user login, requests that the display stay on while locked, and releases the request on unlock. This increases battery use while locked. Driver wake failures and lid or manual display sleep remain unresolved. Run `bash tools/lock-display-guard/manage.sh uninstall` to remove the agent without changing `pmset` settings.
 ### 6. Prevent Progressive UI Lag After ~1 Hour (`mediaanalysisd`)
 
 If the UI becomes progressively laggy after ~1 hour of use (and toggling the display resolution temporarily clears it), the culprit is macOS background media/photo analysis (`mediaanalysisd` / `photoanalysisd`) triggering recurring Metal/IGC shader compilation failures under `WhateverXe`. This eventually causes a `WAIT_ON_SCANLINE` `GPURestart` that resets the GPU ring without re-arming `IOAccelDisplayPipe`, leaving the display pipe degraded until a modeset/resolution switch. **`1440 × 900 @ 120 Hz` itself does not need to be lowered.**
@@ -134,6 +136,9 @@ With the updated `WhateverXe 0.8.7` build, `com.apple.WebKit.GPU` now loads `App
 5. **Shutdown, Reboot & Dual-Boot Switching**
    * **Warm reboots within macOS work natively** via the Apple menu's Restart option.
    * **Cold boot (S5 power-off) is still recommended when switching from Windows to macOS**: power off for 5–10 seconds so the Intel AX211 Bluetooth firmware fully resets.
+6. **Full-Speed Power Delivery & `Fn + K` Limitation**
+   * **A 100 W (20V 5A) USB-C PD adapter with a 5A E-Marker cable is required for full 45–55 W sustained performance** (direct connection, not power-shared on a multi-port charger or dock). On **≤65 W** adapters (e.g., 45 W / 65 W), even with `MSR 0x610`, `MCHBAR 0x59A0`, and `MSR 0x65C` unlocked, the EC firmware enforces hardware throttling via `MSR 0x64F` `OTHER` (`CPU/GPU LIMIT ICCMAX/PL4/OTHER` in `powermetrics`, and `active=[OTHER]` even at idle in `sysctl debug.pmprobe.msr_64f`), capping CPU package power at **~20–22 W**. This is hardware EC protection rather than a `HybridPM` / `PMProbe` regression; switching back to a 100 W adapter clears it automatically.
+   * **`Fn + K` performance mode switching does not work on macOS** (it relies on Xiaomi's Windows WMI driver). AC/battery and wake profile switching is handled automatically by `SSDT-PERF.aml` (hooking `H_EC._REG`, `H_EC._Q0A`, and `_WAK` to write `H_EC.STNM`).
 
 ---
 
