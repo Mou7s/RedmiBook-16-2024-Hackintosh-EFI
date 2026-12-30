@@ -625,6 +625,24 @@
 				<key>Arch</key>
 				<string>x86_64</string>
 				<key>BundlePath</key>
+				<string>LocationCapable.kext</string>
+				<key>Comment</key>
+				<string>Lilu cs_validate_page/range patch for locationd _CLDaemonGetLocationServicesCapable (itlwm Maps fix)</string>
+				<key>Enabled</key>
+				<true/>
+				<key>ExecutablePath</key>
+				<string>Contents/MacOS/LocationCapable</string>
+				<key>MaxKernel</key>
+				<string>25.99.99</string>
+				<key>MinKernel</key>
+				<string>23.0.0</string>
+				<key>PlistPath</key>
+				<string>Contents/Info.plist</string>
+			</dict>
+			<dict>
+				<key>Arch</key>
+				<string>x86_64</string>
+				<key>BundlePath</key>
 				<string>AMFIAnchorInjector.kext</string>
 				<key>Comment</key>
 				<string>Codeless CA injector for AMFIAnchor</string>

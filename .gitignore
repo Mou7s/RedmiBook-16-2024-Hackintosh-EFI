@@ -4,3 +4,4 @@
 *.bak.plist
 opencore-*.txt
 .commandcode/
+tools/location-capable/build/
